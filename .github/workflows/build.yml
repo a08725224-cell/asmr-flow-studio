@@ -1,0 +1,56 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          JAR=$(ls $ANDROID_HOME/platforms/*/android.jar | sort -V | tail -1)
+          mkdir -p src assets classes dex
+          cp index.html assets/
+          cat > AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.asmr.flowstudio" android:versionCode="1" android:versionName="1.0">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+            <application android:label="ASMR Flow Studio">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          X
+          cat > src/MainActivity.java <<'X'
+          package com.asmr.flowstudio;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import android.webkit.*;
+          public class MainActivity extends Activity {
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              WebView w = new WebView(this);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.setWebChromeClient(new WebChromeClient());
+              w.addJavascriptInterface(this, "Android");
+              w.loadUrl("file:///android_asset/index.html");
+              setContentView(w);
+            }
+            @JavascriptInterface public void share(String t) {
+              Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t);
+              startActivity(Intent.createChooser(i, "Save"));
+            }
+          }
+          X
+          javac -source 8 -target 8 -classpath $JAR -d classes src/MainActivity.java
+          $BT/d8 --lib $JAR --output dex $(find classes -name '*.class')
+          $BT/aapt2 link -o base.apk -I $JAR --manifest AndroidManifest.xml -A assets
+          zip -j base.apk dex/classes.dex
+          $BT/zipalign -f 4 base.apk aligned.apk
+          keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias k -keyalg RSA -validity 10000 -dname CN=ASMR
+          $BT/apksigner sign --ks k.jks --ks-pass pass:android --out ASMR-Flow-Studio.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASMR-Flow-Studio
+          path: ASMR-Flow-Studio.apk
