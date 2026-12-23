@@ -1,61 +1,70 @@
-<!doctype html><html lang="my"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASMR Flow Studio</title>
-<style>
-:root{color-scheme:light dark;--bg:#eef5f4;--card:#fff;--ink:#14302f;--line:#b9d2cf;--accent:#0f6e68}
-@media(prefers-color-scheme:dark){:root{--bg:#0f2224;--card:#173033;--ink:#e3f2f0;--line:#31565a;--accent:#2a8f86}}
-body{margin:0 auto;max-width:640px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.7 sans-serif}
-input,select,textarea,button{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-button{background:var(--accent);color:#fff;border:0}
-article{background:var(--card);border-left:4px solid var(--accent);padding:12px;margin:12px 0;white-space:pre-wrap}
-</style>
-<h1>ASMR Flow Studio</h1>
-<label>Video ခေါင်းစဉ်<input id="t" placeholder="ဥပမာ - A rainy day in a wooden cottage"></label>
-<label>Scene အရေအတွက် (1–20)<input id="n" type="number" min="1" max="20" value="10"></label>
-<label>Video ပုံစံ<select id="r"><option value="9:16">9:16 (TikTok)</option><option value="16:9">16:9 (YouTube)</option></select></label>
-<label>ကိုယ်ပိုင် scene များ (မဖြည့်လည်းရ၊ တစ်ကြောင်းလျှင် scene တစ်ခု၊ English)<textarea id="own" rows="4"></textarea></label>
-<button onclick="make()">Scene များ ထုတ်မယ်</button>
-<button onclick="copy(all())">အားလုံး Copy</button>
-<button onclick="save()">File သိမ်းမယ်</button>
-<div id="out"></div>
-<details><summary>Prompt အဟောင်းကို Anime style ပြောင်းရန်</summary>
-<textarea id="old" rows="6" placeholder="Ghibli prompt များကို ဒီမှာ Paste လုပ်ပါ"></textarea>
-<button onclick="conv()">ပြောင်းပြီး Copy</button></details>
-<script>
-const CHAR="An adult 19-year-old woman with warm skin, expressive eyes and a loose low braid under a woven bamboo rain hat, wearing a sage-green linen tunic and cream cotton trousers, carrying a wicker basket.";
-const BEATS=`steps out of a wooden cottage into morning drizzle|wood door sliding, soft rain
-walks a misty forest path, brushing wet ferns|footsteps on damp earth
-picks fresh fern shoots by a riverbank|crisp stem snaps
-gathers mushrooms from a mossy log|soft mushroom pops
-steps into a clear pebbled stream|flowing water, gentle splashes
-lowers a bamboo fish trap and lifts it|water pouring through bamboo
-tips the fish into a wooden bucket|splash and slosh
-walks home across wet stepping stones|footsteps, water sloshing
-lays the harvest on a wooden kitchen counter|soft wooden thuds
-lights a clay stove with a match|match strike, crackling fire
-washes greens in a ceramic basin|swishing water, drips
-slices mushrooms on a cutting board|rhythmic chopping
-fries fish in a clay pan|loud sizzle
-drops greens into a simmering broth|bubbling broth
-sips hot soup beside an open window|soft sip, spoon clink
-brews tea in a clay pot|pouring water
-washes the bowls with rainwater|ceramic clinks, running water
-hangs herbs to dry under the eaves|rustling leaves
-lights a paper lantern at dusk|match strike, night insects
-rests on the veranda as the rain fades|slow dripping, frogs`.split('\n').map(s=>s.split('|'));
-const CAMS=['slow tilt down','tracking shot from behind','close-up on hands','slow push-in','slow pan'];
-const $=id=>document.getElementById(id);
-let scenes=[];
-function make(){
- const title=$('t').value.trim(); if(!title){alert('Video ခေါင်းစဉ် ရိုက်ထည့်ပါ');return}
- const own=$('own').value.split('\n').map(s=>s.trim()).filter(Boolean);
- const n=Math.min(20,Math.max(1,+$('n').value||10));
- const list=own.length?own.slice(0,20).map(a=>[a,'natural close-up sounds matching the action']):BEATS.slice(0,n);
- scenes=list.map(([a,s],i)=>`Scene ${i+1}\nAnime style animation, ${$('r').value}. Video theme: ${title}. ${CHAR} Clean line art, cel shading, vivid painted backgrounds, soft light.\nAction: ${own.length?a:'She '+a}.\nCamera: ${CAMS[i%CAMS.length]}.\n\n🎧 ASMR: ${s}.`);
- $('out').textContent='';
- scenes.forEach(x=>{const c=document.createElement('article');c.textContent=x;const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>copy(x);c.append(b);$('out').append(c)});
-}
-const all=()=>scenes.join('\n\n');
-function copy(text){if(!text)return;const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();document.execCommand('copy');a.remove();alert('Copy ပြီးပါပြီ')}
-function save(){if(!scenes.length)return;if(window.Android){Android.share(all());return}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([all()],{type:'text/plain'}));a.download='asmr-scenes.txt';a.click()}
-function conv(){const v=$('old').value.replace(/Ghibli[- ]inspired 3D( painterly)?( animation)?( style)?|(painterly )?(3D )?Ghibli([- ]style)?( 3D)?( painterly)?/gi,m=>/animation/i.test(m)?'Anime style animation':'Anime style');$('old').value=v;copy(v)}
-</script></html>
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10132b"><meta name="description" content="AI ASMR and animation scene prompt generator">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/app-icon.png">
+  <link rel="apple-touch-icon" href="/app-icon.png"><link rel="stylesheet" href="/style.css">
+  <title>AI Animation Studio</title>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><img src="/app-icon.png" alt="AI Animation Studio"><span>AI Animation <b>Studio</b></span></a>
+  <button class="icon-btn" id="settingsOpen" aria-label="Settings" title="Settings">⚙</button>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">CREATE • IMAGINE • ANIMATE</div>
+    <h1>Turn your idea into<br><span>AI video prompts.</span></h1>
+    <p>ခေါင်းစဉ်တစ်ကြောင်းရေးရုံနဲ့ Scene by Scene Prompt များ ဖန်တီးပါ။</p>
+  </section>
+
+  <section class="panel">
+    <label for="storyTitle">သင့်ဗီဒီယိုခေါင်းစဉ် (Title)</label>
+    <textarea id="storyTitle" rows="2" placeholder="ဥပမာ - မိန်းကလေးတစ်ယောက် တောထဲမှာ မြစ်ချိုး၊ ငါးဖမ်းပြီး ချက်ပြုတ်ခြင်း"></textarea>
+    <div class="field-grid">
+      <div><label for="mode">Video Type</label><select id="mode">
+        <option value="asmr">ASMR Daily Life</option><option value="animation">Animation Story</option><option value="adventure">Adventure Animation</option>
+      </select></div>
+      <div><label for="style">Art Style</label><select id="style">
+        <option>Anime style</option><option>Ghibli-inspired 3D</option><option>Cute 3D Cartoon</option><option>Pixar-like 3D</option><option>Realistic cinematic</option><option>Comic book</option>
+      </select></div>
+      <div><label for="ratio">Aspect Ratio</label><select id="ratio"><option>9:16</option><option>16:9</option><option>1:1</option></select></div>
+      <div><label for="sceneCount">Number of Scenes</label><select id="sceneCount"><option>20</option><option>15</option><option>10</option><option>5</option></select></div>
+      <div><label for="seconds">Seconds per Scene</label><select id="seconds"><option>10</option><option>5</option><option>8</option><option>15</option><option>20</option></select></div>
+      <div><label for="extra">Extra details (optional)</label><input id="extra" placeholder="ဥပမာ - မိုးဖွဲဖွဲ၊ တောအုပ်၊ မီးဖိုချောင်"></div>
+    </div>
+    <button class="primary" id="generateBtn"><span>✦</span> Generate Scene Prompts</button>
+    <p class="hint">Scene တစ်ခန်းစီကို သီးခြားကူးယူနိုင်ပြီး Scene 20 အထိ ထုတ်ပေးနိုင်ပါတယ်။</p>
+  </section>
+
+  <section class="output-head"><div><h2>Your Scenes</h2><p id="status">ခေါင်းစဉ်ရေးပြီး Generate ကိုနှိပ်ပါ။</p></div>
+    <div class="output-actions"><button class="secondary" id="copyAll" disabled>Copy All</button><button class="secondary" id="download" disabled>Download TXT</button></div>
+  </section>
+  <section id="results" class="results"></section>
+
+  <section class="tools">
+    <h2>More Creative Tools</h2>
+    <div class="tool-grid">
+      <button class="tool-card" id="imagePromptBtn"><span>🖼️</span><b>Image Prompt</b><small>ပုံဖန်တီးရန် Prompt ထုတ်မယ်</small></button>
+      <button class="tool-card" id="animationBtn"><span>🎬</span><b>Animation Prompt</b><small>ဇာတ်လမ်း Animation Prompt</small></button>
+      <button class="tool-card" id="asmrBtn"><span>🎧</span><b>ASMR Prompt</b><small>ASMR Scene Prompt</small></button>
+    </div>
+  </section>
+  <footer>AI Animation Studio <span>•</span> Prompt Creator</footer>
+</main>
+
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <section class="settings-card">
+    <div class="settings-title"><h2>Settings</h2><button class="icon-btn" id="settingsClose">✕</button></div>
+    <p>App Preferences</p>
+    <div class="setting-row"><span>Default Style</span><select id="defaultStyle"><option>Anime style</option><option>Ghibli-inspired 3D</option><option>Cute 3D Cartoon</option><option>Pixar-like 3D</option><option>Realistic cinematic</option><option>Comic book</option></select></div>
+    <div class="setting-row"><span>Default Scenes</span><select id="defaultScenes"><option>20</option><option>15</option><option>10</option><option>5</option></select></div>
+    <div class="setting-row"><span>Default Ratio</span><select id="defaultRatio"><option>9:16</option><option>16:9</option><option>1:1</option></select></div>
+    <div class="setting-note">API Key ကို GitHub ပေါ် မတင်ပါနှင့်။ Server ရဲ့ Environment Variables ထဲမှာသာ ထည့်ပါ။</div>
+    <div class="powered">Powered by <b>Salai Htang Bue</b></div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body></html>
